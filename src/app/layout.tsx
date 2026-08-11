@@ -16,8 +16,11 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
+  // `||`, not `??` — an empty-string env var (e.g. a Vercel variable added
+  // with no value) must fall back too, not construct `new URL("")` and crash
+  // the build. `??` only catches null/undefined, not "".
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://nexacoreai.net"
+    process.env.NEXT_PUBLIC_APP_URL || "https://nexacoreai.net"
   ),
   title: {
     default: "NexaCore AI — AI Receptionist for Home-Service Businesses",
