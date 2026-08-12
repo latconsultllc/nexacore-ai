@@ -1,5 +1,6 @@
 import type {
   Appointment,
+  Brand,
   BusinessHoursDay,
   Call,
   CallDisposition,
@@ -76,6 +77,13 @@ export const STANDARD_HOURS: BusinessHoursDay[] = [
 export const ORG_US_ID = "9f14b1c8-0000-4000-8000-000000000001";
 export const ORG_CA_ID = "9f14b1c8-0000-4000-8000-000000000002";
 
+// Siesie Cleaning Services LLC — NexaCore's first real (non-demo) tenant.
+// PyraClean Services is its sibling exterior-cleaning brand, tracked via
+// org_brands rather than a second organization (see types/domain.ts Brand).
+export const ORG_SIESIE_ID = "9f14b1c8-0000-4000-8000-000000000003";
+export const BRAND_SIESIE_ID = "9f14b1c8-0000-4000-8000-000000000004";
+export const BRAND_PYRACLEAN_ID = "9f14b1c8-0000-4000-8000-000000000005";
+
 export const organizations: Organization[] = [
   {
     id: ORG_US_ID,
@@ -119,6 +127,80 @@ export const organizations: Organization[] = [
     createdAt: iso(90, 9),
     updatedAt: iso(1, 9),
   },
+  {
+    id: ORG_SIESIE_ID,
+    name: "Siesie Cleaning Services",
+    slug: "siesie-cleaning-services",
+    industry: "Commercial Cleaning",
+    country: "US",
+    currency: "USD",
+    timezone: "America/New_York",
+    website: "https://www.siesiecleaning.com",
+    // Real, customer-facing number — decoupled from whichever number Telnyx
+    // physically receives Sia-voice calls on (see the siesie Brand's
+    // phoneE164 below, filled in once a Telnyx number is provisioned).
+    mainPhone: "+19804143669",
+    supportEmail: "siesiecleaningservicesllc@gmail.com",
+    status: "active",
+    // No real average-job-value/close-rate data exists yet — these only
+    // feed the cosmetic demo-only opportunity-value projection, never
+    // actual booked revenue (see Lead.estimatedValue vs actualRevenue).
+    averageJobValue: 0,
+    estimatedCloseRate: 0,
+    city: "Charlotte",
+    region: "North Carolina",
+    // Not a sales-demo tenant — real org, real (initially empty) data.
+    isDemo: false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+export const brands: Brand[] = [
+  {
+    id: BRAND_SIESIE_ID,
+    organizationId: ORG_SIESIE_ID,
+    key: "siesie",
+    name: "Siesie Cleaning Services",
+    isPrimary: true,
+    // Filled in once a dedicated Telnyx number is provisioned for Sia-voice
+    // (see docs/voice/sia-voice-system-prompt.md and the Telnyx/Quo wiring
+    // runbook) — left unset until then so findOrgByNumber simply falls
+    // through to the org's own mainPhone match in the meantime.
+    website: "https://www.siesiecleaning.com",
+    supportEmail: "siesiecleaningservicesllc@gmail.com",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: BRAND_PYRACLEAN_ID,
+    organizationId: ORG_SIESIE_ID,
+    key: "pyraclean",
+    name: "PyraClean Services",
+    isPrimary: false,
+    // Real number, but not wired to Telnyx in this pass — its own
+    // automation status (a referenced-but-unconfirmed Twilio integration)
+    // is unverified, so NexaCore doesn't route calls through it. Display
+    // only (see the /lp/pyraclean landing page phoneCtaNumber).
+    phoneE164: "+19805755058",
+    supportEmail: "siesiecleaningservicesllc@gmail.com",
+    createdAt: new Date().toISOString(),
+  },
+];
+
+// Per-org business-hours overrides. Empty for an org = falls back to
+// STANDARD_HOURS (see internal-calendar-provider.ts and
+// scripts/seed-supabase.ts, both of which use the same fallback so the
+// in-memory store and Supabase never disagree).
+export const businessHours: (BusinessHoursDay & { organizationId: string })[] = [
+  // Siesie is genuinely open 24/7 (confirmed by the business owner) — Sia
+  // can offer a walkthrough at any hour, not just standard business hours.
+  { organizationId: ORG_SIESIE_ID, day: "mon", open: "00:00", close: "23:59", closed: false },
+  { organizationId: ORG_SIESIE_ID, day: "tue", open: "00:00", close: "23:59", closed: false },
+  { organizationId: ORG_SIESIE_ID, day: "wed", open: "00:00", close: "23:59", closed: false },
+  { organizationId: ORG_SIESIE_ID, day: "thu", open: "00:00", close: "23:59", closed: false },
+  { organizationId: ORG_SIESIE_ID, day: "fri", open: "00:00", close: "23:59", closed: false },
+  { organizationId: ORG_SIESIE_ID, day: "sat", open: "00:00", close: "23:59", closed: false },
+  { organizationId: ORG_SIESIE_ID, day: "sun", open: "00:00", close: "23:59", closed: false },
 ];
 
 export const services: Service[] = [
@@ -140,6 +222,36 @@ export const services: Service[] = [
   { id: id("svc"), organizationId: ORG_CA_ID, name: "Fixture Installation", description: "Install faucets, toilets, and other fixtures.", durationMinutes: 60, isEmergencyService: false, bookingEnabled: true, pricingType: "starting_price", priceValue: 99, active: true },
   { id: id("svc"), organizationId: ORG_CA_ID, name: "Sewer Issues", description: "Sewer line inspection and repair.", durationMinutes: 120, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
   { id: id("svc"), organizationId: ORG_CA_ID, name: "Pipe Repair", description: "Repair or replace damaged piping.", durationMinutes: 90, isEmergencyService: false, bookingEnabled: true, pricingType: "starting_price", priceValue: 139, active: true },
+  // Siesie (commercial) — real service names/descriptions from
+  // content/services.ts's COMMERCIAL_SERVICES at the repo root. No published
+  // pricing exists (request-a-proposal only, per prompts/concierge-system.md)
+  // — durationMinutes reflects the site-walkthrough appointment Sia books,
+  // not the cleaning job itself.
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Office Cleaning", description: "Scheduled or nightly office cleaning built around a written scope, with inspection reporting your facility manager can actually review.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Medical & Dental Cleaning", description: "Cleaning protocols suited to medical and dental environments, with staff trained on the handling requirements those spaces need.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Property Management Cleaning", description: "Consistent cleaning standards across a portfolio, with centralized reporting for property managers who can't be on every site.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Condo & Common-Area Cleaning", description: "Lobby, hallway, elevator, and amenity-space cleaning on a schedule that fits your building — the spaces every resident and visitor sees.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Retail & Hospitality Cleaning", description: "Cleaning scheduled around business hours, built to keep customer-facing spaces guest-ready from open to close.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Post-Construction Cleaning", description: "Fine-dust removal and detail cleaning for newly built or renovated commercial spaces, scoped against your handover timeline.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Industrial & Light-Manufacturing Cleaning", description: "Facility cleaning scoped around industrial and light-manufacturing safety requirements — office, breakroom, and common-area components of a working facility.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Day Porter Services", description: "On-site staff handling continuous cleaning and upkeep during business hours — for facilities where cleaning can't wait for an overnight visit.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Periodic Detail Services", description: "Quarterly or seasonal detail cleaning layered on top of your regular scope — the work that doesn't fit into a nightly visit.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Commercial Floor Care", description: "Stripping, waxing, buffing, and specialized care matched to your flooring material — VCT, hardwood, or carpet.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Restroom Cleaning & Consumables Management", description: "Washroom and breakroom consumables tracked and restocked as part of your service — paper products, soap, and sanitizer, managed so you don't have to think about it.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Commercial Window Cleaning", description: "Interior and exterior storefront and office glass cleaning, scheduled one-time or on a recurring basis so your windows never become the thing people notice.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Commercial Carpet & Upholstery Cleaning", description: "Extraction cleaning for commercial carpet and upholstered furniture — lobbies, conference rooms, and waiting areas that take heavy daily wear.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Deep Cleaning & Disinfection", description: "A detailed, top-to-bottom clean and high-touch disinfection pass for facilities that need more than a routine visit — a seasonal reset, a post-incident response, or a one-time deep clean before recurring service begins.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  // PyraClean (exterior, sibling brand) — real names/descriptions from
+  // content/exterior-services.ts. Not brand-tagged (services has no
+  // brandId column in this pass) — Sia leans on the knowledge base for
+  // brand-specific framing rather than the structured service list.
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Window Cleaning", description: "Interior, exterior, or both — streak-free glass with optional screen and track/sill detail.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Pressure & Soft Washing", description: "Surface-matched pressure or soft washing that removes buildup, staining, and organic growth without damaging the material underneath.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Gutter Cleaning", description: "Debris removal along the full gutter run, priced by linear footage and story count.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Roof Washing", description: "Soft-wash roof cleaning matched to your roof type, removing moss and staining safely.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Storefront Glass Cleaning", description: "One-time or recurring storefront glass cleaning priced by approximate pane count.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Trash & Recycling Bin Washing", description: "Bin washing, sanitizing, degreasing, and deodorizing — for household bins or a full property's dumpster fleet.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
+  { id: id("svc"), organizationId: ORG_SIESIE_ID, name: "Car Detailing", description: "Exterior wash, interior deep cleaning, and wax/polish — priced by vehicle type, at your home or office.", durationMinutes: 45, isEmergencyService: false, bookingEnabled: true, pricingType: "call_for_quote", active: true },
 ];
 
 export const serviceAreas: ServiceArea[] = [
@@ -155,6 +267,18 @@ export const serviceAreas: ServiceArea[] = [
   { id: id("area"), organizationId: ORG_CA_ID, city: "Vaughan", region: "Ontario", postalPrefixes: ["L4"] },
   { id: id("area"), organizationId: ORG_CA_ID, city: "Markham", region: "Ontario", postalPrefixes: ["L3"] },
   { id: id("area"), organizationId: ORG_CA_ID, city: "Richmond Hill", region: "Ontario", postalPrefixes: ["L4"] },
+  // Siesie/PyraClean — confirmed areas per content/service-areas.ts (verified
+  // against the live site); expansion areas are real, plausible Charlotte
+  // metro towns but coverage isn't confirmed, so Sia must frame them as
+  // "may be able to help," never guaranteed (see check_service_area).
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Charlotte", region: "North Carolina", postalPrefixes: ["282"], confirmed: true },
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Ballantyne", region: "North Carolina", postalPrefixes: ["282"], confirmed: true },
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Gastonia", region: "North Carolina", postalPrefixes: ["280"], confirmed: true },
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Rock Hill", region: "South Carolina", postalPrefixes: ["297"], confirmed: true },
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Concord", region: "North Carolina", postalPrefixes: ["280"], confirmed: false },
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Huntersville", region: "North Carolina", postalPrefixes: ["280"], confirmed: false },
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Matthews", region: "North Carolina", postalPrefixes: ["281"], confirmed: false },
+  { id: id("area"), organizationId: ORG_SIESIE_ID, city: "Fort Mill", region: "South Carolina", postalPrefixes: ["297"], confirmed: false },
 ];
 
 export const knowledgeEntries: KnowledgeEntry[] = [
@@ -163,6 +287,16 @@ export const knowledgeEntries: KnowledgeEntry[] = [
   { id: id("kb"), organizationId: ORG_US_ID, category: "Emergency Service", visibility: "PUBLIC", question: "What counts as an HVAC emergency?", answer: "No heat in freezing temperatures, no cooling in extreme heat, or any burning smell from equipment." },
   { id: id("kb"), organizationId: ORG_CA_ID, category: "Company", visibility: "PUBLIC", question: "What areas do you serve?", answer: "We serve Toronto, Mississauga, Brampton, Vaughan, Markham, and Richmond Hill." },
   { id: id("kb"), organizationId: ORG_CA_ID, category: "Emergency Service", visibility: "PUBLIC", question: "What counts as a plumbing emergency?", answer: "Active flooding, burst pipes, or sewage backup into the home." },
+  // Siesie/PyraClean — derived from prompts/concierge-system.md's
+  // guardrails (repo root), adapted for Sia's phone/voice channel here.
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "Company", visibility: "PUBLIC", question: "Who is Siesie Cleaning Services?", answer: "Siesie Cleaning Services LLC provides commercial cleaning and janitorial services for businesses across the Charlotte, NC metro area — offices, medical and dental facilities, property management portfolios, retail, industrial, and post-construction cleanup. Siesie also operates a sibling brand, PyraClean Services, for exterior cleaning (windows, pressure washing, gutters, roof washing, storefront glass)." },
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "Services", visibility: "PUBLIC", question: "What commercial cleaning services does Siesie offer?", answer: "Office cleaning, medical & dental cleaning, property management cleaning, condo & common-area cleaning, retail & hospitality cleaning, post-construction cleaning, industrial & light-manufacturing cleaning, day porter services, periodic detail services, commercial floor care, restroom cleaning & consumables management, commercial window cleaning, commercial carpet & upholstery cleaning, and deep cleaning & disinfection." },
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "Services", visibility: "PUBLIC", question: "What does PyraClean, the exterior-cleaning brand, offer?", answer: "Window cleaning, pressure & soft washing, gutter cleaning, roof washing, storefront glass cleaning, trash & recycling bin washing, and car detailing." },
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "Pricing Guidance", visibility: "PUBLIC", question: "How much does commercial cleaning cost?", answer: "There's no published flat pricing — every facility gets a tailored proposal after a walkthrough or a facility-details conversation. Never state a specific dollar figure; always offer to schedule a walkthrough or have the office follow up with a proposal." },
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "Service Area", visibility: "PUBLIC", question: "What areas does Siesie serve?", answer: "Confirmed coverage: Charlotte NC, Ballantyne, Gastonia NC, and Rock Hill SC. Siesie may also be able to help in Concord, Huntersville, and Matthews NC, and Fort Mill SC — these are expansion areas, not guaranteed coverage, so always say \"we may be able to help, let me get your details and someone will confirm\" rather than a flat yes for those four." },
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "Policies", visibility: "PUBLIC", question: "What should happen if a caller has a complaint, damage report, or urgent issue?", answer: "Never try to resolve a complaint, service failure, property damage, injury, security concern, refund request, or legal matter directly. Say plainly that this will be flagged for an urgent callback from the team, capture the caller's contact info and the essential facts, and mark it high priority." },
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "Scheduling", visibility: "PUBLIC", question: "How does someone get a proposal or book a walkthrough?", answer: "Offer to check real availability and book a site walkthrough directly, or capture their name, callback number, facility type, service needed, and timeline for the office to follow up. Never promise a specific date/time without checking actual availability first." },
+  { id: id("kb"), organizationId: ORG_SIESIE_ID, category: "FAQ", visibility: "PUBLIC", question: "What if someone asks for residential/house cleaning?", answer: "Siesie is focused on commercial work. Politely explain that, and offer the PyraClean exterior-cleaning line if relevant, or a referral — never just decline outright." },
 ];
 
 const CUSTOMER_NAMES = [

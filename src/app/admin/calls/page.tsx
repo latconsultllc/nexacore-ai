@@ -3,13 +3,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
+import { getOrgCalls } from "@/lib/services/org-data-service";
 import { formatDateTime } from "@/lib/utils/format";
 
 export default async function CallsPage({ searchParams }: PageProps<"/admin/calls">) {
   const params = await searchParams;
   const orgId = await resolveOrgId(params.org);
   const org = demoStore.getOrganization(orgId)!;
-  const calls = demoStore.callsFor(orgId);
+  const calls = await getOrgCalls(orgId);
   const orgSuffix = `?org=${orgId}`;
 
   return (

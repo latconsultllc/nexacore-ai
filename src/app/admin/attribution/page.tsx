@@ -34,6 +34,7 @@ export default async function AttributionPage({ searchParams }: PageProps<"/admi
     .leadsFor(orgId)
     .filter((l) => l.acquisitionSource !== "UNKNOWN" || l.attribution)
     .filter((l) => !campaignId || l.attribution?.campaignId === campaignId);
+  const leadTimelines = await Promise.all(attributedLeads.map((lead) => buildLeadTimeline(lead)));
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,8 +59,8 @@ export default async function AttributionPage({ searchParams }: PageProps<"/admi
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          {attributedLeads.map((lead) => {
-            const timeline = buildLeadTimeline(lead);
+          {attributedLeads.map((lead, leadIndex) => {
+            const timeline = leadTimelines[leadIndex];
             return (
               <Card key={lead.id}>
                 <CardHeader className="flex-row items-center justify-between space-y-0">

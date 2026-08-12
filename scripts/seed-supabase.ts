@@ -66,16 +66,33 @@ async function main() {
   }));
   await upsert("organizations", orgRows);
 
-  const hoursRows = seed.organizations.flatMap((org) =>
-    STANDARD_HOURS.map((h) => ({
+  // Per-org overrides (e.g. Siesie's 24/7 hours) win over STANDARD_HOURS —
+  // see seed.businessHours and internal-calendar-provider.ts, which use the
+  // same fallback so the in-memory store and Supabase never disagree.
+  const hoursRows = seed.organizations.flatMap((org) => {
+    const overrides = seed.businessHours.filter((h) => h.organizationId === org.id);
+    const hours = overrides.length > 0 ? overrides : STANDARD_HOURS;
+    return hours.map((h) => ({
       organization_id: remap(org.id),
       day: h.day,
       open_time: h.open ?? null,
       close_time: h.close ?? null,
       closed: h.closed,
-    }))
-  );
+    }));
+  });
   await upsert("business_hours", hoursRows, "organization_id,day");
+
+  const brandRows = seed.brands.map((b) => ({
+    id: remap(b.id),
+    organization_id: remap(b.organizationId),
+    key: b.key,
+    name: b.name,
+    is_primary: b.isPrimary,
+    phone_e164: b.phoneE164 ?? null,
+    website: b.website ?? null,
+    support_email: b.supportEmail ?? null,
+  }));
+  await upsert("org_brands", brandRows, "organization_id,key");
 
   const serviceRows = seed.services.map((s) => ({
     id: remap(s.id),
@@ -97,6 +114,7 @@ async function main() {
     city: a.city,
     region: a.region,
     postal_prefixes: a.postalPrefixes,
+    confirmed: a.confirmed ?? true,
   }));
   await upsert("service_areas", areaRows);
 

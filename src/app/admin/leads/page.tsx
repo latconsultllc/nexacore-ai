@@ -4,6 +4,7 @@ import { DataLabel } from "@/components/admin/data-label";
 import { Card, CardContent } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
+import { getOrgLeads } from "@/lib/services/org-data-service";
 import { relativeTime, formatCurrency } from "@/lib/utils/format";
 import { STAGE_VARIANT, stageLabel } from "@/lib/utils/pipeline-stage-ui";
 
@@ -19,7 +20,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
   const orgId = await resolveOrgId(params.org);
   const org = demoStore.getOrganization(orgId)!;
   const stageFilter = typeof params.stage === "string" ? params.stage : undefined;
-  const allLeads = demoStore.leadsFor(orgId);
+  const allLeads = await getOrgLeads(orgId);
   const leads = stageFilter ? allLeads.filter((l) => l.pipelineStage === stageFilter) : allLeads;
   const orgSuffix = `?org=${orgId}`;
 

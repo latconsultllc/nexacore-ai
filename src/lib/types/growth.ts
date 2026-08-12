@@ -101,6 +101,10 @@ export interface LandingPageFaq {
 export interface LandingPage {
   id: string;
   organizationId: string;
+  // Which brand this page represents, when the org operates more than one
+  // (see Brand in domain.ts). Drives the web concierge's businessContext so
+  // it introduces itself as the right brand, not just the org's own name.
+  brandId?: string;
   slug: string;
   title: string;
   serviceId?: string;

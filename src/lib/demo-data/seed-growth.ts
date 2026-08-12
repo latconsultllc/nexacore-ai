@@ -25,7 +25,7 @@ import type {
   ReviewRequest,
   TrackingNumber,
 } from "@/lib/types/growth";
-import { ORG_CA_ID, ORG_US_ID, SIGNATURE_LEAD_ID, leads, services } from "./seed";
+import { BRAND_PYRACLEAN_ID, ORG_CA_ID, ORG_SIESIE_ID, ORG_US_ID, SIGNATURE_LEAD_ID, leads, services } from "./seed";
 
 let counter = 0;
 function gid(prefix: string): string {
@@ -282,6 +282,35 @@ export const landingPages: LandingPage[] = [
     bookingCtaEnabled: true,
     active: true,
     createdAt: daysAgoIso(10),
+  },
+  {
+    id: gid("lp"),
+    organizationId: ORG_SIESIE_ID,
+    // Tags this page as PyraClean's, not Siesie's own — see
+    // concierge-service.ts's businessContext, which uses the brand's name
+    // instead of the org's when brandId is set.
+    brandId: BRAND_PYRACLEAN_ID,
+    slug: "pyraclean",
+    title: "PyraClean Services — Exterior Cleaning",
+    serviceId: serviceIdByName("Pressure & Soft Washing"),
+    city: "Charlotte",
+    heroHeadline: "Exterior Cleaning for Your Home or Business — PyraClean Services.",
+    heroSubhead: "Window cleaning, pressure washing, gutters, roof washing, and storefront glass across the Charlotte metro area — from Siesie Cleaning Services' sibling brand.",
+    offer: "Free on-site quote",
+    benefits: ["Window cleaning, pressure/soft washing, gutters, roof washing, storefront glass", "Bin washing and car detailing also available", "Charlotte-metro local team"],
+    trustPoints: ["Sibling brand to Siesie Cleaning Services", "Serving Charlotte, Ballantyne, Gastonia, and Rock Hill"],
+    serviceAreaCities: ["Charlotte", "Ballantyne", "Gastonia", "Rock Hill", "Concord", "Huntersville", "Matthews", "Fort Mill"],
+    faqs: [
+      { question: "Is PyraClean the same company as Siesie Cleaning Services?", answer: "Yes — PyraClean is Siesie Cleaning Services' sibling brand, focused specifically on exterior cleaning." },
+      { question: "Do you serve my area?", answer: "Charlotte, Ballantyne, Gastonia, and Rock Hill are confirmed coverage — a few surrounding towns may also be possible, just ask." },
+    ],
+    conciergeOpeningMessage: "Looking for exterior cleaning — windows, pressure washing, gutters, or roof washing? I can help figure out what you need and get you a free quote.",
+    // Real number, displayed as-is — not routed through NexaCore's phone
+    // system (see docs/voice/sia-voice-system-prompt.md's scope note).
+    phoneCtaNumber: "+19805755058",
+    bookingCtaEnabled: false,
+    active: true,
+    createdAt: new Date().toISOString(),
   },
 ];
 

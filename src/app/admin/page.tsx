@@ -15,6 +15,7 @@ import { RevenueActionsQueue } from "@/components/admin/revenue-actions-queue";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
+import { getOrgLeads, getOrgAppointments } from "@/lib/services/org-data-service";
 import { formatCurrency, relativeTime } from "@/lib/utils/format";
 import { getTodayActivity, getTodaysGrowthBrief } from "@/lib/services/growth-brief-service";
 import { getRevenueActions } from "@/lib/services/revenue-actions-service";
@@ -34,7 +35,7 @@ export default async function CommandCenterPage({ searchParams }: PageProps<"/ad
   since.setDate(since.getDate() - days);
   const sinceIso = since.toISOString();
 
-  const leads = demoStore.leadsFor(orgId);
+  const leads = await getOrgLeads(orgId);
   const leadsInRange = leads.filter((l) => l.createdAt >= sinceIso);
   const openPipelineLeads = leads.filter(
     (l) => l.pipelineStage !== "WON" && l.pipelineStage !== "LOST"
@@ -44,7 +45,7 @@ export default async function CommandCenterPage({ searchParams }: PageProps<"/ad
       l.pipelineStage
     )
   );
-  const appointments = demoStore.appointmentsFor(orgId).filter((a) => a.createdAt >= sinceIso);
+  const appointments = (await getOrgAppointments(orgId)).filter((a) => a.createdAt >= sinceIso);
   const jobs = demoStore.jobsFor(orgId);
   const jobsWonInRange = jobs.filter(
     (j) => j.status === "completed" && j.completedAt && j.completedAt >= sinceIso

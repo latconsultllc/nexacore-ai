@@ -2,6 +2,7 @@ import * as seed from "./seed";
 import * as seedGrowth from "./seed-growth";
 import type {
   Appointment,
+  Brand,
   Call,
   CallbackRequest,
   ConversationHandoff,
@@ -36,8 +37,10 @@ import type {
 
 interface DemoStore {
   organizations: Organization[];
+  brands: Brand[];
   services: typeof seed.services;
   serviceAreas: typeof seed.serviceAreas;
+  businessHours: typeof seed.businessHours;
   knowledgeEntries: typeof seed.knowledgeEntries;
   customers: typeof seed.customers;
   calls: Call[];
@@ -69,8 +72,10 @@ declare global {
 function createStore(): DemoStore {
   return {
     organizations: [...seed.organizations],
+    brands: [...seed.brands],
     services: [...seed.services],
     serviceAreas: [...seed.serviceAreas],
+    businessHours: [...seed.businessHours],
     knowledgeEntries: [...seed.knowledgeEntries],
     customers: [...seed.customers],
     calls: [...seed.calls],
@@ -122,6 +127,15 @@ export const demoStore = {
   getOrganization(id: string) {
     return getStore().organizations.find((o) => o.id === id);
   },
+  get brands() {
+    return getStore().brands;
+  },
+  brandsFor(organizationId: string) {
+    return getStore().brands.filter((b) => b.organizationId === organizationId);
+  },
+  getBrand(id: string) {
+    return getStore().brands.find((b) => b.id === id);
+  },
   get services() {
     return getStore().services;
   },
@@ -133,6 +147,12 @@ export const demoStore = {
   },
   serviceAreasFor(organizationId: string) {
     return getStore().serviceAreas.filter((s) => s.organizationId === organizationId);
+  },
+  // Empty for an org with no explicit rows — callers should fall back to
+  // STANDARD_HOURS in that case (see internal-calendar-provider.ts) so
+  // existing orgs without seeded hours keep their current behavior.
+  businessHoursFor(organizationId: string) {
+    return getStore().businessHours.filter((h) => h.organizationId === organizationId);
   },
   knowledgeFor(organizationId: string, visibility: ("PUBLIC" | "AGENT_INTERNAL" | "ADMIN_ONLY")[]) {
     return getStore().knowledgeEntries.filter(

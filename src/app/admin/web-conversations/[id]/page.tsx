@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { resolveOrgId } from "@/lib/services/current-org";
-import { demoStore } from "@/lib/demo-data/store";
+import { getOrgLead, getOrgWebConversation } from "@/lib/services/org-data-service";
 import { formatDateTime } from "@/lib/utils/format";
 
 export default async function WebConversationDetailPage({
@@ -15,9 +15,9 @@ export default async function WebConversationDetailPage({
   const { id } = await params;
   const search = await searchParams;
   const orgId = await resolveOrgId(search.org);
-  const conv = demoStore.getWebConversation(id);
+  const conv = await getOrgWebConversation(orgId, id);
   if (!conv || conv.organizationId !== orgId) notFound();
-  const lead = conv.leadId ? demoStore.getLead(conv.leadId) : undefined;
+  const lead = conv.leadId ? await getOrgLead(orgId, conv.leadId) : undefined;
   const facts = (conv.knownFacts ?? {}) as Record<string, unknown>;
 
   return (

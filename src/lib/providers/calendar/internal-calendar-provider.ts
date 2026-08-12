@@ -1,10 +1,11 @@
 import { demoStore, newId } from "@/lib/demo-data/store";
+import { STANDARD_HOURS } from "@/lib/demo-data/seed";
 import { consoleMessagingProvider } from "@/lib/providers/messaging/console-messaging-provider";
 import { isTelnyxMessagingConfigured } from "@/lib/providers/messaging/config";
 import { telnyxMessagingProvider } from "@/lib/providers/messaging/telnyx-messaging-provider";
 import { syncAppointment, syncLead } from "@/lib/services/supabase-sync";
 import { dispatchTrigger } from "@/lib/services/automation-engine";
-import type { Appointment, Organization } from "@/lib/types/domain";
+import type { Appointment, BusinessHoursDay, Organization } from "@/lib/types/domain";
 import type {
   AvailabilitySlot,
   BookAppointmentInput,
@@ -29,27 +30,34 @@ async function sendBookingConfirmation(appointment: Appointment, org?: Organizat
   });
 }
 
-function nextBusinessSlots(fromDate: Date, count: number): Date[] {
+const DAY_KEYS: BusinessHoursDay["day"][] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]; // Date#getDay() order
+
+function isWithinBusinessHours(date: Date, hours: BusinessHoursDay[]): boolean {
+  const day = hours.find((h) => h.day === DAY_KEYS[date.getDay()]);
+  if (!day || day.closed || !day.open || !day.close) return false;
+  const [openH, openM] = day.open.split(":").map(Number);
+  const [closeH, closeM] = day.close.split(":").map(Number);
+  const minutes = date.getHours() * 60 + date.getMinutes();
+  return minutes >= openH * 60 + openM && minutes < closeH * 60 + closeM;
+}
+
+// Generates candidate appointment slots against the org's actual configured
+// hours (falling back to STANDARD_HOURS for orgs with no explicit override —
+// see seed.businessHours) instead of a hardcoded Mon-Fri 9-5/Sat 9-2 shape,
+// so e.g. a 24/7 org genuinely gets slots at any hour.
+function nextBusinessSlots(fromDate: Date, count: number, hours: BusinessHoursDay[]): Date[] {
+  const effectiveHours = hours.length > 0 ? hours : STANDARD_HOURS;
   const slots: Date[] = [];
   const candidate = new Date(fromDate);
   candidate.setMinutes(0, 0, 0);
-  if (candidate.getHours() < 9) candidate.setHours(9);
-  else candidate.setHours(candidate.getHours() + 1);
+  candidate.setHours(candidate.getHours() + 1);
 
-  while (slots.length < count) {
-    const day = candidate.getDay();
-    const hour = candidate.getHours();
-    const isSunday = day === 0;
-    const isSaturday = day === 6;
-    const withinHours = isSaturday ? hour >= 9 && hour < 14 : hour >= 9 && hour < 17;
-    if (!isSunday && withinHours) {
+  // Capped so an org with every day marked closed can't loop forever.
+  for (let i = 0; slots.length < count && i < 24 * 14; i++) {
+    if (isWithinBusinessHours(candidate, effectiveHours)) {
       slots.push(new Date(candidate));
     }
     candidate.setHours(candidate.getHours() + 2);
-    if (candidate.getHours() >= 17 || (isSaturday && candidate.getHours() >= 14)) {
-      candidate.setDate(candidate.getDate() + 1);
-      candidate.setHours(9, 0, 0, 0);
-    }
   }
   return slots;
 }
@@ -61,7 +69,8 @@ export class InternalCalendarProvider implements CalendarProvider {
     const service = demoStore.services.find((s) => s.id === input.serviceId);
     const duration = service?.durationMinutes ?? 60;
     const from = input.fromDate ? new Date(input.fromDate) : new Date();
-    const candidates = nextBusinessSlots(from, (input.maxSlots ?? 3) * 3);
+    const hours = demoStore.businessHoursFor(input.organizationId);
+    const candidates = nextBusinessSlots(from, (input.maxSlots ?? 3) * 3, hours);
     const existing = demoStore.appointmentsFor(input.organizationId);
 
     const free = candidates.filter((slot) => {
@@ -100,6 +109,7 @@ export class InternalCalendarProvider implements CalendarProvider {
     const appointment = demoStore.addAppointment({
       id: appointmentId,
       organizationId: input.organizationId,
+      brandId: input.brandId,
       customerId: input.customerId,
       customerName: input.customerName,
       customerPhone: input.customerPhone,

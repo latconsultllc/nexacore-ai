@@ -103,9 +103,13 @@ export async function postConciergeMessage(params: {
     landingPageRecord?.organizationId
   );
   const org = demoStore.getOrganization(conversation.organizationId);
+  // A brand-tagged landing page (e.g. PyraClean's, under the Siesie org)
+  // should introduce itself as that brand, not the org's own name — see
+  // Brand in types/domain.ts.
+  const brand = landingPageRecord?.brandId ? demoStore.getBrand(landingPageRecord.brandId) : undefined;
   const businessContext =
     landingPageRecord && org
-      ? { organizationName: org.name, industry: org.industry, city: landingPageRecord.city }
+      ? { organizationName: brand?.name ?? org.name, industry: org.industry, city: landingPageRecord.city }
       : undefined;
 
   if (conversation.messages.length >= MAX_MESSAGES_PER_SESSION) {

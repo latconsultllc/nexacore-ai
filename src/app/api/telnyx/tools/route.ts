@@ -3,6 +3,8 @@ import { z } from "zod";
 import { demoStore } from "@/lib/demo-data/store";
 import { internalCalendarProvider } from "@/lib/providers/calendar/internal-calendar-provider";
 import { createOrUpdateLeadFromFacts } from "@/lib/services/lead-service";
+import { getCallForUpdate } from "@/lib/services/call-state-service";
+import { syncCall } from "@/lib/services/supabase-sync";
 import { ConciergeKnownFactsSchema } from "@/lib/schemas/concierge";
 
 // Single dispatch endpoint for Telnyx AI Assistant "webhook" tools — see
@@ -59,6 +61,7 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  const callControlId = request.headers.get("x-telnyx-call-control-id") ?? undefined;
 
   switch (input.tool) {
     case "check_service_area": {
@@ -71,6 +74,10 @@ export async function POST(request: Request) {
       return NextResponse.json({
         inServiceArea: Boolean(match),
         matchedCity: match?.city,
+        // false = an expansion area — the caller should be told "we may be
+        // able to help, let me get your details" rather than a flat yes.
+        // Defaults true so orgs that never set this keep today's behavior.
+        confirmed: match?.confirmed ?? true,
       });
     }
 
@@ -84,23 +91,38 @@ export async function POST(request: Request) {
     }
 
     case "book_appointment": {
+      const bookingCall = callControlId ? await getCallForUpdate(callControlId) : undefined;
       const result = await internalCalendarProvider.bookAppointment({
         organizationId: input.organizationId,
         serviceId: input.serviceId,
         startAt: input.startAt,
         customerName: input.customerName,
         customerPhone: input.customerPhone,
+        leadId: bookingCall?.leadId,
+        brandId: bookingCall?.brandId,
         source: "AI Receptionist",
       });
       return NextResponse.json(result);
     }
 
     case "create_lead": {
+      // Correlate back to the in-progress Call (see the file header comment)
+      // so the admin UI can show which lead a call produced, and so the
+      // later call.hangup/call.missed automation trigger has a leadId to
+      // work with — without this, calls and the leads they produce are
+      // unlinked, invisible-to-each-other records.
+      const existingCall = callControlId ? await getCallForUpdate(callControlId) : undefined;
       const lead = createOrUpdateLeadFromFacts({
         organizationId: input.organizationId,
+        existingLeadId: existingCall?.leadId,
         facts: input.facts,
         source: "VOICE_RECEPTIONIST",
+        brandId: existingCall?.brandId,
       });
+      if (existingCall && !existingCall.leadId) {
+        existingCall.leadId = lead.id;
+        void syncCall(existingCall);
+      }
       return NextResponse.json({ leadId: lead.id });
     }
   }

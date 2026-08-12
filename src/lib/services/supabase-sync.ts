@@ -17,6 +17,7 @@ export async function syncLead(lead: Lead): Promise<void> {
     const { error } = await supabase.from("leads").upsert({
       id: lead.id,
       organization_id: lead.organizationId,
+      brand_id: lead.brandId,
       first_name: lead.firstName,
       last_name: lead.lastName,
       business_name: lead.businessName,
@@ -67,6 +68,7 @@ export async function syncWebConversation(conversation: WebConversation): Promis
     const { error: convError } = await supabase.from("web_conversations").upsert({
       id: conversation.id,
       organization_id: conversation.organizationId,
+      brand_id: conversation.brandId,
       anonymous_visitor_id: conversation.anonymousVisitorId,
       lead_id: conversation.leadId,
       status: conversation.status,
@@ -106,6 +108,7 @@ export async function syncAppointment(appointment: Appointment): Promise<void> {
     const { error } = await supabase.from("appointments").upsert({
       id: appointment.id,
       organization_id: appointment.organizationId,
+      brand_id: appointment.brandId,
       lead_id: appointment.leadId,
       customer_name: appointment.customerName,
       customer_phone: appointment.customerPhone,
@@ -131,6 +134,7 @@ export async function syncCall(call: Call): Promise<void> {
       {
         id: call.id,
         organization_id: call.organizationId,
+        brand_id: call.brandId,
         lead_id: call.leadId,
         provider: call.provider,
         provider_call_id: call.providerCallId,

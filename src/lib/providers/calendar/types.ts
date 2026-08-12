@@ -18,6 +18,7 @@ export interface BookAppointmentInput {
   customerPhone: string;
   customerId?: string;
   leadId?: string;
+  brandId?: string;
   source: "AI Receptionist" | "Staff" | "Website" | "Import";
   notes?: string;
 }

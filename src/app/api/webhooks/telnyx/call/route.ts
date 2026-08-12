@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getTelnyxClient } from "@/lib/telnyx/client";
 import { demoStore, newId } from "@/lib/demo-data/store";
 import { syncCall } from "@/lib/services/supabase-sync";
+import { getCallForUpdate } from "@/lib/services/call-state-service";
 import { markWebhookProcessed } from "@/lib/security/webhook-idempotency";
 import { dispatchTrigger } from "@/lib/services/automation-engine";
 
@@ -32,8 +33,15 @@ interface TelnyxCallEvent {
   };
 }
 
+function findBrandByNumber(number: string | undefined) {
+  if (!number) return undefined;
+  return demoStore.brands.find((b) => b.phoneE164 === number);
+}
+
 function findOrgByNumber(number: string | undefined) {
   if (!number) return undefined;
+  const brand = findBrandByNumber(number);
+  if (brand) return demoStore.getOrganization(brand.organizationId);
   return demoStore.organizations.find(
     (org) => org.mainPhone === number || org.demoUsPhone === number || org.demoCaPhone === number
   );
@@ -75,9 +83,11 @@ export async function POST(request: Request) {
         console.warn("[telnyx/webhooks/call] no organization matched inbound number:", payload.to);
         break;
       }
+      const brand = findBrandByNumber(payload.to);
       const call = {
         id: newId(),
         organizationId: org.id,
+        brandId: brand?.id,
         provider: "telnyx" as const,
         providerCallId: payload.call_control_id,
         direction: "inbound" as const,
@@ -102,13 +112,13 @@ export async function POST(request: Request) {
     }
 
     case "call.answered": {
-      const call = demoStore.calls.find((c) => c.providerCallId === payload.call_control_id);
+      const call = await getCallForUpdate(payload.call_control_id ?? "");
       if (call) call.answeredAt = now;
       break;
     }
 
     case "call.hangup": {
-      const call = demoStore.calls.find((c) => c.providerCallId === payload.call_control_id);
+      const call = await getCallForUpdate(payload.call_control_id ?? "");
       if (!call) break;
       call.endedAt = now;
       // A hangup with no answeredAt is a missed call — the exact case
@@ -128,9 +138,10 @@ export async function POST(request: Request) {
     case "call.conversation.ended": {
       // AI Assistant conversation summary — see Telnyx AI Assistants docs for
       // configuring the assistant + its webhook tools.
-      const call = demoStore.calls.find((c) => c.providerCallId === payload.call_control_id);
+      const call = await getCallForUpdate(payload.call_control_id ?? "");
       if (call && payload.duration_sec) {
         call.durationSeconds = payload.duration_sec;
+        void syncCall(call);
       }
       break;
     }

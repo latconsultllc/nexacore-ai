@@ -61,6 +61,7 @@ export function createOrUpdateLeadFromFacts(params: {
   campaignId?: string;
   landingPageId?: string;
   acquisitionSource?: AcquisitionSource;
+  brandId?: string;
 }): Lead {
   const { score, temperature, reasons } = scoreQualification(params.facts);
   const now = new Date().toISOString();
@@ -76,6 +77,7 @@ export function createOrUpdateLeadFromFacts(params: {
   const lead: Lead = existing
     ? {
         ...existing,
+        brandId: params.brandId ?? existing.brandId,
         firstName: params.facts.firstName ?? existing.firstName,
         lastName: params.facts.lastName ?? existing.lastName,
         businessName: params.facts.businessName ?? existing.businessName,
@@ -102,6 +104,7 @@ export function createOrUpdateLeadFromFacts(params: {
     : {
         id: newId(),
         organizationId: params.organizationId,
+        brandId: params.brandId,
         firstName: params.facts.firstName,
         lastName: params.facts.lastName,
         businessName: params.facts.businessName,

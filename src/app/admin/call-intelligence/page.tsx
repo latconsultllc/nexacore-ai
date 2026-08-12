@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
 import { getSpeedToLeadMetrics } from "@/lib/services/analytics-service";
+import { getOrgCalls } from "@/lib/services/org-data-service";
 import { relativeTime } from "@/lib/utils/format";
 
 // Speed-to-Lead is the flagship metric here — lead received -> first AI
@@ -16,7 +17,7 @@ export default async function CallIntelligencePage({ searchParams }: PageProps<"
   const org = demoStore.getOrganization(orgId)!;
   const orgSuffix = `?org=${orgId}`;
   const speedToLead = getSpeedToLeadMetrics(orgId);
-  const recentCalls = demoStore.callsFor(orgId).filter((c) => c.analysis).slice(0, 10);
+  const recentCalls = (await getOrgCalls(orgId)).filter((c) => c.analysis).slice(0, 10);
 
   return (
     <div className="flex flex-col gap-6">

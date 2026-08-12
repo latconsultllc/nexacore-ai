@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
+import { getOrgAppointments } from "@/lib/services/org-data-service";
 import { formatDateTime } from "@/lib/utils/format";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "neutral" | "danger"> = {
@@ -16,7 +17,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/adm
   const params = await searchParams;
   const orgId = await resolveOrgId(params.org);
   const org = demoStore.getOrganization(orgId)!;
-  const appointments = demoStore.appointmentsFor(orgId);
+  const appointments = await getOrgAppointments(orgId);
 
   return (
     <div className="flex flex-col gap-6">

@@ -3,12 +3,12 @@ import { Radio } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { resolveOrgId } from "@/lib/services/current-org";
-import { demoStore } from "@/lib/demo-data/store";
+import { getOrgCalls } from "@/lib/services/org-data-service";
 
 export default async function LiveCallsPage({ searchParams }: PageProps<"/admin/live-calls">) {
   const params = await searchParams;
   const orgId = await resolveOrgId(params.org);
-  const liveCalls = demoStore.callsFor(orgId).filter((c) => c.status === "IN_PROGRESS");
+  const liveCalls = (await getOrgCalls(orgId)).filter((c) => c.status === "IN_PROGRESS");
 
   return (
     <div className="flex flex-col gap-6">

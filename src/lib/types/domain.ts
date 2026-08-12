@@ -133,6 +133,24 @@ export interface Organization {
   updatedAt: string;
 }
 
+// A secondary customer-facing brand operated under one Organization (e.g.
+// Siesie Cleaning Services' sibling exterior-cleaning brand, PyraClean
+// Services). Not every org has brands beyond its own name/mainPhone — this
+// exists so leads/calls/appointments/web conversations can optionally be
+// tagged with which brand actually captured them, resolved by matching the
+// inbound phone number (see findOrgByNumber in the Telnyx call webhook).
+export interface Brand {
+  id: string;
+  organizationId: string;
+  key: string; // stable code-level identifier, e.g. "siesie" | "pyraclean"
+  name: string;
+  isPrimary: boolean;
+  phoneE164?: string;
+  website?: string;
+  supportEmail?: string;
+  createdAt: string;
+}
+
 export interface Service {
   id: string;
   organizationId: string;
@@ -152,6 +170,10 @@ export interface ServiceArea {
   city: string;
   region: string;
   postalPrefixes: string[];
+  // False for "expanding into" areas that shouldn't be quoted as guaranteed
+  // coverage — see check_service_area in app/api/telnyx/tools/route.ts.
+  // Defaults true so existing seeded areas keep their current behavior.
+  confirmed?: boolean;
 }
 
 export interface BusinessHoursDay {
@@ -218,6 +240,9 @@ export interface LeadTimelineEvent {
 export interface Lead {
   id: string;
   organizationId: string;
+  // Which brand under the org captured this lead, when the org operates
+  // more than one (see Brand). Undefined = the org's own primary brand.
+  brandId?: string;
   firstName?: string;
   lastName?: string;
   businessName?: string;
@@ -314,6 +339,7 @@ export interface CallAnalysis {
 export interface Call {
   id: string;
   organizationId: string;
+  brandId?: string;
   provider: "telnyx" | "mock";
   providerCallId: string;
   direction: "inbound" | "outbound";
@@ -345,6 +371,7 @@ export interface Call {
 export interface Appointment {
   id: string;
   organizationId: string;
+  brandId?: string;
   customerId?: string;
   customerName: string;
   customerPhone: string;
@@ -381,6 +408,7 @@ export type WebConversationStatus =
 export interface WebConversation {
   id: string;
   organizationId: string;
+  brandId?: string;
   anonymousVisitorId: string;
   leadId?: string;
   status: WebConversationStatus;

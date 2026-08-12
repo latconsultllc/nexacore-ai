@@ -137,18 +137,19 @@ Both were already configured against your Telnyx/Cal.com accounts during earlier
 this step just repoints them at the real domain instead of a local tunnel:
 
 - **Telnyx** (Mission Control → your AI Assistant / Messaging Profile): update the webhook URL to
-  `https://app.nexacoreai.net/api/webhooks/telnyx/call` (voice) and
-  `https://app.nexacoreai.net/api/webhooks/telnyx/message` (SMS). If you haven't provisioned a
-  Telnyx AI Assistant yet, see the detailed steps already written in `.env.example` — that's still
-  accurate and hasn't changed in this pass.
+  `https://www.nexacoreai.net/api/webhooks/telnyx/call` (voice) and
+  `https://www.nexacoreai.net/api/webhooks/telnyx/message` (SMS). Use `www.nexacoreai.net`, not the
+  apex `nexacoreai.net` — the apex 308-redirects to `www`, and webhook providers shouldn't be made
+  to follow a redirect on every delivery. If you haven't provisioned a Telnyx AI Assistant yet, see
+  the detailed steps already written in `.env.example` — that's still accurate and hasn't changed
+  in this pass.
 - **Cal.com**: if you configured a webhook for booking events, update its target URL the same way.
   Booking itself (`/api/walkthrough`) doesn't need a webhook to function — it calls the Cal.com
   API directly — this only matters if you added a Cal.com-side webhook for something extra.
 
 ## 7. Smoke test against the live domain
 
-Run through this on `https://app.nexacoreai.net` (or whatever domain you connected), not
-localhost:
+Run through this on `https://www.nexacoreai.net`, not localhost:
 
 1. `/` and `/demo` load and work fully logged out.
 2. `/admin` redirects to `/admin/login` when logged out.

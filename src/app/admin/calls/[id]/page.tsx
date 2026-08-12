@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
+import { getOrgCall, getOrgAppointments, getOrgLead } from "@/lib/services/org-data-service";
 import { formatDateTime, formatDuration } from "@/lib/utils/format";
 
 export default async function CallDetailPage({
@@ -17,12 +18,17 @@ export default async function CallDetailPage({
   const search = await searchParams;
   const orgId = await resolveOrgId(search.org);
   const org = demoStore.getOrganization(orgId)!;
-  const call = demoStore.getCall(id);
+  const call = await getOrgCall(orgId, id);
   if (!call || call.organizationId !== orgId) notFound();
 
-  const lead = demoStore.leads.find((l) => l.voiceCallIds.includes(call.id));
+  // Real-org calls set leadId directly (see the create_lead tool handler);
+  // demo-seeded calls only have the reverse Lead.voiceCallIds reference, so
+  // fall back to that when leadId isn't set.
+  const lead = call.leadId
+    ? await getOrgLead(orgId, call.leadId)
+    : demoStore.leads.find((l) => l.voiceCallIds.includes(call.id));
   const appointment = call.appointmentId
-    ? demoStore.appointments.find((a) => a.id === call.appointmentId)
+    ? (await getOrgAppointments(orgId)).find((a) => a.id === call.appointmentId)
     : undefined;
 
   return (

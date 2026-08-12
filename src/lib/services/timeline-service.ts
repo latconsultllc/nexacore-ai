@@ -1,4 +1,5 @@
 import { demoStore } from "@/lib/demo-data/store";
+import { getAppointmentsForLead, getCallsForLead, getLeadTimelineEvents, getOrgWebConversation } from "@/lib/services/org-data-service";
 import type { Lead } from "@/lib/types/domain";
 
 export interface TimelineItem {
@@ -21,7 +22,14 @@ const TOUCHPOINT_LABEL: Record<string, string> = {
 // Builds the unified customer timeline (web session -> lead -> voice -> sales)
 // described in docs/architecture.md. This is what makes NexaCore feel like
 // one system rather than several disconnected tools.
-export function buildLeadTimeline(lead: Lead): TimelineItem[] {
+//
+// Async because for a real (non-demo) org, calls/appointments/web
+// conversations only live durably in Supabase — see org-data-service.ts.
+// Attribution touchpoints and sales walkthroughs stay demoStore-only
+// (NexaCore's own growth/sales features, explicitly out of scope for real
+// tenants in this pass); they simply contribute no items for a real org
+// with no seeded data, which is correct, not broken.
+export async function buildLeadTimeline(lead: Lead): Promise<TimelineItem[]> {
   const items: TimelineItem[] = [];
 
   items.push({
@@ -43,7 +51,8 @@ export function buildLeadTimeline(lead: Lead): TimelineItem[] {
     });
   }
 
-  for (const evt of lead.timeline_events) {
+  const timelineEvents = await getLeadTimelineEvents(lead.organizationId, lead.id);
+  for (const evt of timelineEvents) {
     items.push({
       occurredAt: evt.occurredAt,
       label: evt.label,
@@ -53,7 +62,7 @@ export function buildLeadTimeline(lead: Lead): TimelineItem[] {
   }
 
   if (lead.webConversationId) {
-    const conv = demoStore.getWebConversation(lead.webConversationId);
+    const conv = await getOrgWebConversation(lead.organizationId, lead.webConversationId);
     if (conv) {
       items.push({
         occurredAt: conv.startedAt,
@@ -72,33 +81,29 @@ export function buildLeadTimeline(lead: Lead): TimelineItem[] {
     }
   }
 
-  for (const callId of lead.voiceCallIds) {
-    const call = demoStore.getCall(callId);
-    if (call) {
-      items.push({
-        occurredAt: call.startedAt,
-        label: `Voice call — ${call.analysis?.requestedService ?? "General inquiry"}`,
-        detail: call.analysis?.summary,
-        channel: "voice",
-      });
-    }
+  const calls = await getCallsForLead(lead.organizationId, lead.id);
+  for (const call of calls) {
+    items.push({
+      occurredAt: call.startedAt,
+      label: `Voice call — ${call.analysis?.requestedService ?? "General inquiry"}`,
+      detail: call.analysis?.summary,
+      channel: "voice",
+    });
   }
 
-  for (const apptId of lead.appointmentIds) {
-    const appt = demoStore.appointments.find((a) => a.id === apptId);
-    if (appt) {
-      items.push({
-        occurredAt: appt.createdAt,
-        label: `Appointment booked — ${appt.serviceName}`,
-        detail: new Date(appt.startAt).toLocaleString("en-US", {
-          weekday: "long",
-          hour: "numeric",
-          minute: "2-digit",
-          timeZone: appt.timezone,
-        }),
-        channel: "voice",
-      });
-    }
+  const appointments = await getAppointmentsForLead(lead.organizationId, lead.id);
+  for (const appt of appointments) {
+    items.push({
+      occurredAt: appt.createdAt,
+      label: `Appointment booked — ${appt.serviceName}`,
+      detail: new Date(appt.startAt).toLocaleString("en-US", {
+        weekday: "long",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: appt.timezone,
+      }),
+      channel: "voice",
+    });
   }
 
   if (lead.walkthroughId) {

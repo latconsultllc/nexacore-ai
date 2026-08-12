@@ -7,6 +7,7 @@ import { DataLabel } from "@/components/admin/data-label";
 import { LeadStageSelect } from "@/components/admin/lead-stage-select";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
+import { getOrgLead } from "@/lib/services/org-data-service";
 import { buildLeadTimeline } from "@/lib/services/timeline-service";
 import { getNextBestAction } from "@/lib/services/next-best-action-service";
 import { relativeTime, formatCurrency } from "@/lib/utils/format";
@@ -28,10 +29,10 @@ export default async function LeadDetailPage({
   const { id } = await params;
   const search = await searchParams;
   const orgId = await resolveOrgId(search.org);
-  const lead = demoStore.getLead(id);
+  const lead = await getOrgLead(orgId, id);
   if (!lead || lead.organizationId !== orgId) notFound();
 
-  const timeline = buildLeadTimeline(lead);
+  const timeline = await buildLeadTimeline(lead);
   const fullName = [lead.firstName, lead.lastName].filter(Boolean).join(" ") || "Unnamed lead";
   const org = demoStore.getOrganization(orgId)!;
   const campaign = lead.attribution?.campaignId ? demoStore.getCampaign(lead.attribution.campaignId) : undefined;

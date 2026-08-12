@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
+import { getOrgLead, getOrgWebConversations } from "@/lib/services/org-data-service";
 import { relativeTime } from "@/lib/utils/format";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "neutral" | "accent"> = {
@@ -18,7 +19,14 @@ export default async function WebConversationsPage({ searchParams }: PageProps<"
   const params = await searchParams;
   const orgId = await resolveOrgId(params.org);
   const org = demoStore.getOrganization(orgId)!;
-  const conversations = demoStore.webConversationsFor(orgId);
+  const conversations = await getOrgWebConversations(orgId);
+  const leadNames = new Map(
+    await Promise.all(
+      conversations
+        .filter((c) => c.leadId)
+        .map(async (c) => [c.leadId!, (await getOrgLead(orgId, c.leadId!))?.businessName] as const)
+    )
+  );
   const orgSuffix = `?org=${orgId}`;
 
   return (
@@ -50,7 +58,7 @@ export default async function WebConversationsPage({ searchParams }: PageProps<"
                     <tr key={conv.id} className="border-b border-border-subtle/60 last:border-0 hover:bg-surface-raised/50">
                       <td className="px-5 py-3">
                         <Link href={`/admin/web-conversations/${conv.id}${orgSuffix}`} className="font-medium hover:text-accent">
-                          {conv.leadId ? demoStore.getLead(conv.leadId)?.businessName ?? "Identified visitor" : "Anonymous visitor"}
+                          {conv.leadId ? leadNames.get(conv.leadId) ?? "Identified visitor" : "Anonymous visitor"}
                         </Link>
                       </td>
                       <td className="px-3 py-3 text-muted">{conv.intent ?? "—"}</td>
