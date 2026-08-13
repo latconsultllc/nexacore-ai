@@ -8,7 +8,8 @@ import { ORG_SIESIE_ID } from "@/lib/demo-data/seed";
 // the database if/when a second one shows up.
 
 export const DOMAIN_ORG_MAP: Record<string, string> = {
-  "hub.siesiecleaning.com": ORG_SIESIE_ID,
+  "siesiehub.com": ORG_SIESIE_ID,
+  "www.siesiehub.com": ORG_SIESIE_ID,
 };
 
 export const WHITE_LABEL_BRANDS: Record<string, { name: string }> = {
