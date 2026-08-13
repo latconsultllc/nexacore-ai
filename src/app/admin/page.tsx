@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
 import { getOrgLeads, getOrgAppointments } from "@/lib/services/org-data-service";
+import { getBrandForOrg } from "@/lib/config/white-label";
 import { formatCurrency, relativeTime } from "@/lib/utils/format";
 import { getTodayActivity, getTodaysGrowthBrief } from "@/lib/services/growth-brief-service";
 import { getRevenueActions } from "@/lib/services/revenue-actions-service";
@@ -30,6 +31,7 @@ export default async function CommandCenterPage({ searchParams }: PageProps<"/ad
   const range = typeof params.range === "string" ? params.range : "7";
   const days = Number(range) || 7;
   const org = demoStore.getOrganization(orgId)!;
+  const brand = getBrandForOrg(orgId);
 
   const since = new Date();
   since.setDate(since.getDate() - days);
@@ -78,7 +80,7 @@ export default async function CommandCenterPage({ searchParams }: PageProps<"/ad
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Growth Command Center</h1>
-          <p className="text-sm text-muted">{org.name} · Is NexaCore making this business money?</p>
+          <p className="text-sm text-muted">{org.name} · Is {brand.name} making this business money?</p>
         </div>
         <Suspense fallback={null}>
           <DateRangeTabs current={range} />
@@ -147,7 +149,7 @@ export default async function CommandCenterPage({ searchParams }: PageProps<"/ad
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base font-semibold text-foreground">What NexaCore Did Today</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground">What {brand.name} Did Today</CardTitle>
           </CardHeader>
           <CardContent>
             {todayActivity.length === 0 ? (

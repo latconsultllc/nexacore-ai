@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { demoStore } from "@/lib/demo-data/store";
 import { getOrgLead, getOrgWebConversations } from "@/lib/services/org-data-service";
+import { getBrandForOrg } from "@/lib/config/white-label";
 import { relativeTime } from "@/lib/utils/format";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "neutral" | "accent"> = {
@@ -19,6 +20,7 @@ export default async function WebConversationsPage({ searchParams }: PageProps<"
   const params = await searchParams;
   const orgId = await resolveOrgId(params.org);
   const org = demoStore.getOrganization(orgId)!;
+  const brand = getBrandForOrg(orgId);
   const conversations = await getOrgWebConversations(orgId);
   const leadNames = new Map(
     await Promise.all(
@@ -39,7 +41,7 @@ export default async function WebConversationsPage({ searchParams }: PageProps<"
         <CardContent className="p-0">
           {conversations.length === 0 ? (
             <div className="p-10 text-center text-sm text-muted">
-              No web conversations yet. Try &quot;Talk to NexaCore AI&quot; on the homepage.
+              No web conversations yet. Try &quot;Talk to {brand.name}&quot; on the homepage.
             </div>
           ) : (
             <div className="overflow-x-auto">

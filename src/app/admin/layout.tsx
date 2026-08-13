@@ -7,6 +7,7 @@ import { OrgSwitcher } from "@/components/admin/org-switcher";
 import { Badge } from "@/components/ui/badge";
 import { demoStore } from "@/lib/demo-data/store";
 import { ADMIN_ORG_COOKIE } from "@/lib/services/current-org";
+import { getBrandForOrg } from "@/lib/config/white-label";
 import { ORG_US_ID } from "@/lib/demo-data/seed";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getAdminSession } from "@/lib/services/session";
@@ -82,16 +83,23 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const currentOrgId =
     cookieOrg && organizations.some((o) => o.id === cookieOrg) ? cookieOrg : organizations[0]?.id ?? ORG_US_ID;
   const currentOrg = organizations.find((o) => o.id === currentOrgId);
+  const brand = getBrandForOrg(currentOrg?.id);
 
   return (
     <div className="flex min-h-screen bg-background">
       <aside className="hidden w-64 shrink-0 border-r border-border-subtle bg-surface md:flex md:flex-col">
         <Link href="/admin" className="flex items-center gap-2 px-5 py-5">
           <Sparkles className="h-5 w-5 text-accent" />
-          <span className="font-display text-lg font-medium">NexaCore</span>
+          <span className="font-display text-lg font-medium">{brand.name}</span>
         </Link>
         <div className="px-3">
-          <OrgSwitcher organizations={organizations} currentOrgId={currentOrgId} />
+          {organizations.length > 1 ? (
+            <OrgSwitcher organizations={organizations} currentOrgId={currentOrgId} />
+          ) : (
+            currentOrg && (
+              <div className="px-3 py-2 text-sm font-medium text-foreground">{currentOrg.name}</div>
+            )
+          )}
           {currentOrg?.isDemo && (
             <div className="mt-2 flex justify-center">
               <Badge variant="accent">Demo Workspace</Badge>
@@ -108,7 +116,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <div className="flex items-center justify-between px-6 py-3">
             <Link href="/admin" className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-accent" />
-              <span className="font-display text-lg font-medium">NexaCore</span>
+              <span className="font-display text-lg font-medium">{brand.name}</span>
             </Link>
             {!isSupabaseConfigured() ? (
               <Badge variant="accent">Demo Mode</Badge>

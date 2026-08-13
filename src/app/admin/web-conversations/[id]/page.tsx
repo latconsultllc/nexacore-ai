@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { resolveOrgId } from "@/lib/services/current-org";
 import { getOrgLead, getOrgWebConversation } from "@/lib/services/org-data-service";
+import { getBrandForOrg } from "@/lib/config/white-label";
 import { formatDateTime } from "@/lib/utils/format";
 
 export default async function WebConversationDetailPage({
@@ -15,6 +16,7 @@ export default async function WebConversationDetailPage({
   const { id } = await params;
   const search = await searchParams;
   const orgId = await resolveOrgId(search.org);
+  const brand = getBrandForOrg(orgId);
   const conv = await getOrgWebConversation(orgId, id);
   if (!conv || conv.organizationId !== orgId) notFound();
   const lead = conv.leadId ? await getOrgLead(orgId, conv.leadId) : undefined;
@@ -49,7 +51,7 @@ export default async function WebConversationDetailPage({
                     }`}
                   >
                     <div className="mb-0.5 text-[11px] uppercase tracking-wide opacity-70">
-                      {msg.role === "visitor" ? "Visitor" : "NexaCore AI"}
+                      {msg.role === "visitor" ? "Visitor" : brand.name}
                     </div>
                     {msg.content}
                   </div>
